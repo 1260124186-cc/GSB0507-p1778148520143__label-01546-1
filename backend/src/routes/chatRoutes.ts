@@ -1,48 +1,34 @@
-/**
- * 聊天路由模块
- * 定义聊天相关的API路由
- */
-
 import { Router } from 'express';
 import * as chatController from '../controllers/chatController';
 import { authMiddleware } from '../middleware/auth';
+import { validate, v } from '../middleware/validate';
 
 const router = Router();
 
-// 所有聊天接口都需要登录
 router.use(authMiddleware);
 
-/**
- * 获取会话列表
- * GET /api/chat/sessions
- * Query: { page?, page_size? }
- */
 router.get('/sessions', chatController.getSessions);
 
-/**
- * 获取会话消息
- * GET /api/chat/sessions/:id/messages
- * Query: { page?, page_size? }
- */
-router.get('/sessions/:id/messages', chatController.getMessages);
+router.get('/sessions/:id/messages', validate([
+  v.uuid('id', 'params', '无效的会话ID'),
+]), chatController.getMessages);
 
-/**
- * 标记会话已读
- * POST /api/chat/sessions/:id/read
- */
-router.post('/sessions/:id/read', chatController.markAsRead);
+router.post('/sessions/:id/read', validate([
+  v.uuid('id', 'params', '无效的会话ID'),
+]), chatController.markAsRead);
 
-/**
- * 发送消息
- * POST /api/chat/messages
- * Body: { session_id?, receiver_id?, item_id?, content, message_type? }
- */
-router.post('/messages', chatController.sendMessage);
+router.post('/messages', validate([
+  v.required('content', 'body', '消息内容不能为空'),
+  v.maxLength('content', 1000, '消息内容不能超过1000个字符'),
+  v.custom('session_id', (val, req) => {
+    if (!val && !req.body.receiver_id) return false;
+    return true;
+  }, '必须提供会话ID或接收者ID'),
+  v.optional('session_id', [v.uuid('session_id', 'body', '无效的会话ID')]),
+  v.optional('receiver_id', [v.uuid('receiver_id', 'body', '无效的接收者ID')]),
+  v.optional('message_type', [v.enum('message_type', ['text', 'image', 'item'], '无效的消息类型')]),
+]), chatController.sendMessage);
 
-/**
- * 获取未读消息数
- * GET /api/chat/unread-count
- */
 router.get('/unread-count', chatController.getUnreadCount);
 
 export default router;

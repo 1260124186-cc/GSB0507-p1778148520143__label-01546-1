@@ -1,88 +1,44 @@
-/**
- * 资源路由模块
- * 定义共享资源相关的API路由
- */
-
 import { Router } from 'express';
 import * as resourceController from '../controllers/resourceController';
 import { authMiddleware } from '../middleware/auth';
+import { validate, v } from '../middleware/validate';
 
 const router = Router();
 
-// =====================================================
-// 公开接口
-// =====================================================
-
-/**
- * 搜索资源
- * GET /api/resources
- * Query: { keyword?, resource_type?, is_free?, tags?, sort_by?, page?, page_size? }
- */
 router.get('/', resourceController.searchResources);
 
-// =====================================================
-// 需要登录的接口（放在 /:id 之前，避免被拦截）
-// =====================================================
-
-/**
- * 获取我发布的资源
- * GET /api/resources/my/list
- * Query: { page?, page_size? }
- */
 router.get('/my/list', authMiddleware, resourceController.getMyResources);
 
-/**
- * 获取我的下载记录
- * GET /api/resources/my/downloads
- * Query: { page?, page_size? }
- */
 router.get('/my/downloads', authMiddleware, resourceController.getMyDownloads);
 
-// =====================================================
-// 带参数的接口（放在最后）
-// =====================================================
+router.get('/:id', validate([
+  v.uuid('id', 'params', '无效的资源ID'),
+]), resourceController.getResourceDetail);
 
-/**
- * 获取资源详情
- * GET /api/resources/:id
- */
-router.get('/:id', resourceController.getResourceDetail);
+router.post('/:id/like', validate([
+  v.uuid('id', 'params', '无效的资源ID'),
+]), resourceController.likeResource);
 
-/**
- * 点赞资源
- * POST /api/resources/:id/like
- */
-router.post('/:id/like', resourceController.likeResource);
+router.post('/', authMiddleware, validate([
+  v.required('title', 'body', '资源标题不能为空'),
+  v.maxLength('title', 100, '资源标题不能超过100个字符'),
+  v.optional('resource_type', [v.enum('resource_type', ['document', 'video', 'tool', 'other'], '无效的资源类型')]),
+]), resourceController.createResource);
 
-/**
- * 创建资源
- * POST /api/resources
- * Body: { title, description?, resource_type?, file_url?, file_size?, tags?, is_free?, points_required? }
- */
-router.post('/', authMiddleware, resourceController.createResource);
+router.put('/:id', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的资源ID'),
+]), resourceController.updateResource);
 
-/**
- * 更新资源
- * PUT /api/resources/:id
- */
-router.put('/:id', authMiddleware, resourceController.updateResource);
+router.delete('/:id', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的资源ID'),
+]), resourceController.deleteResource);
 
-/**
- * 删除资源
- * DELETE /api/resources/:id
- */
-router.delete('/:id', authMiddleware, resourceController.deleteResource);
+router.post('/:id/publish', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的资源ID'),
+]), resourceController.publishResource);
 
-/**
- * 发布资源
- * POST /api/resources/:id/publish
- */
-router.post('/:id/publish', authMiddleware, resourceController.publishResource);
-
-/**
- * 下载资源
- * POST /api/resources/:id/download
- */
-router.post('/:id/download', authMiddleware, resourceController.downloadResource);
+router.post('/:id/download', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的资源ID'),
+]), resourceController.downloadResource);
 
 export default router;
