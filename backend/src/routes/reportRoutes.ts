@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import * as notificationController from '../controllers/notificationController';
 import { authMiddleware } from '../middleware/auth';
+import { notificationValidations } from '../middleware/validations';
 
 const router = Router();
 
@@ -17,7 +18,7 @@ router.use(authMiddleware);
  * POST /api/reports
  * Body: { target_type, target_id, reason, description?, images? }
  */
-router.post('/', notificationController.createReport);
+router.post('/', notificationValidations.createReport, notificationController.createReport);
 
 /**
  * 获取我的举报列表

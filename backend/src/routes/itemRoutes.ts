@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import * as itemController from '../controllers/itemController';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
+import { itemValidations } from '../middleware/validations';
 
 const router = Router();
 
@@ -53,44 +54,44 @@ router.get('/my/favorites', authMiddleware, itemController.getMyFavorites);
  * GET /api/items/:id
  * 可选登录：登录后会返回是否已收藏
  */
-router.get('/:id', optionalAuthMiddleware, itemController.getItemDetail);
+router.get('/:id', itemValidations.itemIdParam, optionalAuthMiddleware, itemController.getItemDetail);
 
 /**
  * 创建物品
  * POST /api/items
  * Body: { category_id?, title, description?, original_price?, price, condition_level?, images?, location? }
  */
-router.post('/', authMiddleware, itemController.createItem);
+router.post('/', authMiddleware, itemValidations.createItem, itemController.createItem);
 
 /**
  * 发布物品
  * POST /api/items/:id/publish
  */
-router.post('/:id/publish', authMiddleware, itemController.publishItem);
+router.post('/:id/publish', authMiddleware, itemValidations.itemIdParam, itemController.publishItem);
 
 /**
  * 更新物品
  * PUT /api/items/:id
  * Body: { category_id?, title?, description?, original_price?, price?, condition_level?, images?, location?, status? }
  */
-router.put('/:id', authMiddleware, itemController.updateItem);
+router.put('/:id', authMiddleware, itemValidations.updateItem, itemController.updateItem);
 
 /**
  * 删除物品
  * DELETE /api/items/:id
  */
-router.delete('/:id', authMiddleware, itemController.deleteItem);
+router.delete('/:id', authMiddleware, itemValidations.itemIdParam, itemController.deleteItem);
 
 /**
  * 收藏物品
  * POST /api/items/:id/favorite
  */
-router.post('/:id/favorite', authMiddleware, itemController.favoriteItem);
+router.post('/:id/favorite', authMiddleware, itemValidations.itemIdParam, itemController.favoriteItem);
 
 /**
  * 取消收藏
  * DELETE /api/items/:id/favorite
  */
-router.delete('/:id/favorite', authMiddleware, itemController.unfavoriteItem);
+router.delete('/:id/favorite', authMiddleware, itemValidations.itemIdParam, itemController.unfavoriteItem);
 
 export default router;
