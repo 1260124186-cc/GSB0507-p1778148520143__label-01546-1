@@ -5,8 +5,7 @@
 
 import { Request, Response } from 'express';
 import * as orderService from '../services/orderService';
-import { success, error, paginated } from '../utils/response';
-import { isEmpty, isValidUUID, isValidOrderId, isValidRating } from '../utils/validator';
+import { success, paginated } from '../utils/response';
 import { asyncHandler } from '../middleware/asyncHandler';
 
 /**
@@ -17,22 +16,6 @@ import { asyncHandler } from '../middleware/asyncHandler';
 export const createOrder = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const buyerId = req.user!.userId;
   const { item_id, delivery_method, delivery_address, remark } = req.body;
-
-  if (isEmpty(item_id)) {
-    error(res, '物品ID不能为空');
-    return;
-  }
-
-  if (!isValidUUID(item_id)) {
-    error(res, '无效的物品ID');
-    return;
-  }
-
-  const validDeliveryMethods = ['face_to_face', 'express', 'self_pickup'];
-  if (delivery_method && !validDeliveryMethods.includes(delivery_method)) {
-    error(res, '无效的交付方式');
-    return;
-  }
 
   const result = await orderService.createOrder(buyerId, {
     item_id, delivery_method, delivery_address, remark,
@@ -50,11 +33,6 @@ export const getOrderDetail = asyncHandler(async (req: Request, res: Response): 
   const userId = req.user!.userId;
   const { id } = req.params;
 
-  if (!isValidOrderId(id)) {
-    error(res, '无效的订单ID或订单号');
-    return;
-  }
-
   const order = await orderService.getOrderDetail(id, userId);
   const reviews = await orderService.getOrderReviews(id);
 
@@ -71,16 +49,6 @@ export const payOrder = asyncHandler(async (req: Request, res: Response): Promis
   const { id } = req.params;
   const { payment_method } = req.body;
 
-  if (!isValidOrderId(id)) {
-    error(res, '无效的订单ID或订单号');
-    return;
-  }
-
-  if (isEmpty(payment_method)) {
-    error(res, '支付方式不能为空');
-    return;
-  }
-
   await orderService.payOrder(id, buyerId, payment_method);
   success(res, null, '支付成功');
 });
@@ -93,11 +61,6 @@ export const payOrder = asyncHandler(async (req: Request, res: Response): Promis
 export const shipOrder = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const sellerId = req.user!.userId;
   const { id } = req.params;
-
-  if (!isValidOrderId(id)) {
-    error(res, '无效的订单ID或订单号');
-    return;
-  }
 
   await orderService.shipOrder(id, sellerId);
   success(res, null, '发货成功');
@@ -112,11 +75,6 @@ export const completeOrder = asyncHandler(async (req: Request, res: Response): P
   const buyerId = req.user!.userId;
   const { id } = req.params;
 
-  if (!isValidOrderId(id)) {
-    error(res, '无效的订单ID或订单号');
-    return;
-  }
-
   await orderService.completeOrder(id, buyerId);
   success(res, null, '确认收货成功');
 });
@@ -129,11 +87,6 @@ export const completeOrder = asyncHandler(async (req: Request, res: Response): P
 export const cancelOrder = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const userId = req.user!.userId;
   const { id } = req.params;
-
-  if (!isValidOrderId(id)) {
-    error(res, '无效的订单ID或订单号');
-    return;
-  }
 
   await orderService.cancelOrder(id, userId);
   success(res, null, '取消成功');
@@ -181,21 +134,6 @@ export const createReview = asyncHandler(async (req: Request, res: Response): Pr
   const { id } = req.params;
   const { rating, content, images, is_anonymous } = req.body;
 
-  if (!isValidOrderId(id)) {
-    error(res, '无效的订单ID或订单号');
-    return;
-  }
-
-  if (rating === undefined || rating === null) {
-    error(res, '评分不能为空');
-    return;
-  }
-
-  if (!isValidRating(Number(rating))) {
-    error(res, '评分必须是1-5的整数');
-    return;
-  }
-
   const reviewId = await orderService.createReview(reviewerId, {
     order_id: id, rating: Number(rating), content, images, is_anonymous,
   });
@@ -210,11 +148,6 @@ export const createReview = asyncHandler(async (req: Request, res: Response): Pr
 export const getUserReviews = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params;
   const { page = 1, page_size = 10 } = req.query;
-
-  if (!isValidUUID(id)) {
-    error(res, '无效的用户ID');
-    return;
-  }
 
   const { reviews, total } = await orderService.getUserReviews(
     id, Number(page), Number(page_size)

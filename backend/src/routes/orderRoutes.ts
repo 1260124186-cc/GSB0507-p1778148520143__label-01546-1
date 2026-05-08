@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import * as orderController from '../controllers/orderController';
 import { authMiddleware } from '../middleware/auth';
+import { orderValidations } from '../middleware/validations';
 
 const router = Router();
 
@@ -39,44 +40,44 @@ router.get('/seller', orderController.getSellerOrders);
  * POST /api/orders
  * Body: { item_id, delivery_method?, delivery_address?, remark? }
  */
-router.post('/', orderController.createOrder);
+router.post('/', orderValidations.createOrder, orderController.createOrder);
 
 /**
  * 获取订单详情
  * GET /api/orders/:id
  */
-router.get('/:id', orderController.getOrderDetail);
+router.get('/:id', orderValidations.orderIdParam, orderController.getOrderDetail);
 
 /**
  * 支付订单
  * POST /api/orders/:id/pay
  * Body: { payment_method }
  */
-router.post('/:id/pay', orderController.payOrder);
+router.post('/:id/pay', orderValidations.payOrder, orderController.payOrder);
 
 /**
  * 发货
  * POST /api/orders/:id/ship
  */
-router.post('/:id/ship', orderController.shipOrder);
+router.post('/:id/ship', orderValidations.orderIdParam, orderController.shipOrder);
 
 /**
  * 确认收货
  * POST /api/orders/:id/complete
  */
-router.post('/:id/complete', orderController.completeOrder);
+router.post('/:id/complete', orderValidations.orderIdParam, orderController.completeOrder);
 
 /**
  * 取消订单
  * POST /api/orders/:id/cancel
  */
-router.post('/:id/cancel', orderController.cancelOrder);
+router.post('/:id/cancel', orderValidations.orderIdParam, orderController.cancelOrder);
 
 /**
  * 评价订单
  * POST /api/orders/:id/review
  * Body: { rating, content?, images?, is_anonymous? }
  */
-router.post('/:id/review', orderController.createReview);
+router.post('/:id/review', orderValidations.createReview, orderController.createReview);
 
 export default router;

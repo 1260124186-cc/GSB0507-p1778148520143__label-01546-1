@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import * as resourceController from '../controllers/resourceController';
 import { authMiddleware } from '../middleware/auth';
+import { resourceValidations } from '../middleware/validations';
 
 const router = Router();
 
@@ -46,43 +47,43 @@ router.get('/my/downloads', authMiddleware, resourceController.getMyDownloads);
  * 获取资源详情
  * GET /api/resources/:id
  */
-router.get('/:id', resourceController.getResourceDetail);
+router.get('/:id', resourceValidations.resourceIdParam, resourceController.getResourceDetail);
 
 /**
  * 点赞资源
  * POST /api/resources/:id/like
  */
-router.post('/:id/like', resourceController.likeResource);
+router.post('/:id/like', resourceValidations.resourceIdParam, resourceController.likeResource);
 
 /**
  * 创建资源
  * POST /api/resources
  * Body: { title, description?, resource_type?, file_url?, file_size?, tags?, is_free?, points_required? }
  */
-router.post('/', authMiddleware, resourceController.createResource);
+router.post('/', authMiddleware, resourceValidations.createResource, resourceController.createResource);
 
 /**
  * 更新资源
  * PUT /api/resources/:id
  */
-router.put('/:id', authMiddleware, resourceController.updateResource);
+router.put('/:id', authMiddleware, resourceValidations.resourceIdParam, resourceController.updateResource);
 
 /**
  * 删除资源
  * DELETE /api/resources/:id
  */
-router.delete('/:id', authMiddleware, resourceController.deleteResource);
+router.delete('/:id', authMiddleware, resourceValidations.resourceIdParam, resourceController.deleteResource);
 
 /**
  * 发布资源
  * POST /api/resources/:id/publish
  */
-router.post('/:id/publish', authMiddleware, resourceController.publishResource);
+router.post('/:id/publish', authMiddleware, resourceValidations.resourceIdParam, resourceController.publishResource);
 
 /**
  * 下载资源
  * POST /api/resources/:id/download
  */
-router.post('/:id/download', authMiddleware, resourceController.downloadResource);
+router.post('/:id/download', authMiddleware, resourceValidations.resourceIdParam, resourceController.downloadResource);
 
 export default router;

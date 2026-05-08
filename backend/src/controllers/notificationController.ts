@@ -5,8 +5,7 @@
 
 import { Request, Response } from 'express';
 import * as notificationService from '../services/notificationService';
-import { success, error, paginated } from '../utils/response';
-import { isEmpty } from '../utils/validator';
+import { success, paginated } from '../utils/response';
 import { asyncHandler } from '../middleware/asyncHandler';
 
 /**
@@ -81,27 +80,6 @@ export const deleteNotification = asyncHandler(async (req: Request, res: Respons
 export const createReport = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const reporterId = req.user!.userId;
   const { target_type, target_id, reason, description, images } = req.body;
-
-  const validTargetTypes = ['user', 'item', 'resource', 'message'];
-  if (!validTargetTypes.includes(target_type)) {
-    error(res, '无效的举报目标类型');
-    return;
-  }
-
-  if (isEmpty(target_id)) {
-    error(res, '举报目标ID不能为空');
-    return;
-  }
-
-  if (isEmpty(reason)) {
-    error(res, '举报原因不能为空');
-    return;
-  }
-
-  if (reason.length > 255) {
-    error(res, '举报原因不能超过255个字符');
-    return;
-  }
 
   const reportId = await notificationService.createReport(reporterId, {
     target_type, target_id, reason, description, images,

@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import * as chatController from '../controllers/chatController';
 import { authMiddleware } from '../middleware/auth';
+import { chatValidations } from '../middleware/validations';
 
 const router = Router();
 
@@ -24,20 +25,20 @@ router.get('/sessions', chatController.getSessions);
  * GET /api/chat/sessions/:id/messages
  * Query: { page?, page_size? }
  */
-router.get('/sessions/:id/messages', chatController.getMessages);
+router.get('/sessions/:id/messages', chatValidations.sessionIdParam, chatController.getMessages);
 
 /**
  * 标记会话已读
  * POST /api/chat/sessions/:id/read
  */
-router.post('/sessions/:id/read', chatController.markAsRead);
+router.post('/sessions/:id/read', chatValidations.sessionIdParam, chatController.markAsRead);
 
 /**
  * 发送消息
  * POST /api/chat/messages
  * Body: { session_id?, receiver_id?, item_id?, content, message_type? }
  */
-router.post('/messages', chatController.sendMessage);
+router.post('/messages', chatValidations.sendMessage, chatController.sendMessage);
 
 /**
  * 获取未读消息数
