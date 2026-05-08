@@ -1,96 +1,52 @@
-/**
- * 物品路由模块
- * 定义物品相关的API路由
- */
-
 import { Router } from 'express';
 import * as itemController from '../controllers/itemController';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth';
+import { validate, v } from '../middleware/validate';
+import { isValidPrice } from '../utils/validator';
 
 const router = Router();
 
-// =====================================================
-// 公开接口
-// =====================================================
-
-/**
- * 搜索物品
- * GET /api/items
- * Query: { keyword?, category_id?, min_price?, max_price?, condition_level?, school?, sort_by?, page?, page_size? }
- */
 router.get('/', itemController.searchItems);
 
-/**
- * 获取分类列表
- * GET /api/items/categories
- */
 router.get('/categories', itemController.getCategories);
 
-// =====================================================
-// 需要登录的接口（放在 /:id 之前，避免被拦截）
-// =====================================================
-
-/**
- * 获取我发布的物品
- * GET /api/items/my/list
- * Query: { status?, page?, page_size? }
- */
 router.get('/my/list', authMiddleware, itemController.getMyItems);
 
-/**
- * 获取我的收藏列表
- * GET /api/items/my/favorites
- * Query: { page?, page_size? }
- */
 router.get('/my/favorites', authMiddleware, itemController.getMyFavorites);
 
-// =====================================================
-// 带参数的接口（放在最后）
-// =====================================================
+router.get('/:id', validate([
+  v.uuid('id', 'params', '无效的物品ID'),
+]), optionalAuthMiddleware, itemController.getItemDetail);
 
-/**
- * 获取物品详情
- * GET /api/items/:id
- * 可选登录：登录后会返回是否已收藏
- */
-router.get('/:id', optionalAuthMiddleware, itemController.getItemDetail);
+router.post('/', authMiddleware, validate([
+  v.required('title', 'body', '物品标题不能为空'),
+  v.maxLength('title', 100, '物品标题不能超过100个字符'),
+  v.required('price', 'body', '物品价格不能为空'),
+  v.custom('price', (val) => isValidPrice(Number(val)), '价格格式不正确'),
+  v.optional('original_price', [v.custom('original_price', (val) => isValidPrice(Number(val)), '原价格式不正确')]),
+  v.optional('condition_level', [v.enum('condition_level', ['new', 'like_new', 'good', 'fair', 'poor'], '新旧程度参数不正确')]),
+]), itemController.createItem);
 
-/**
- * 创建物品
- * POST /api/items
- * Body: { category_id?, title, description?, original_price?, price, condition_level?, images?, location? }
- */
-router.post('/', authMiddleware, itemController.createItem);
+router.post('/:id/publish', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的物品ID'),
+]), itemController.publishItem);
 
-/**
- * 发布物品
- * POST /api/items/:id/publish
- */
-router.post('/:id/publish', authMiddleware, itemController.publishItem);
+router.put('/:id', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的物品ID'),
+  v.optional('price', [v.custom('price', (val) => isValidPrice(Number(val)), '价格格式不正确')]),
+  v.optional('original_price', [v.custom('original_price', (val) => isValidPrice(Number(val)), '原价格式不正确')]),
+]), itemController.updateItem);
 
-/**
- * 更新物品
- * PUT /api/items/:id
- * Body: { category_id?, title?, description?, original_price?, price?, condition_level?, images?, location?, status? }
- */
-router.put('/:id', authMiddleware, itemController.updateItem);
+router.delete('/:id', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的物品ID'),
+]), itemController.deleteItem);
 
-/**
- * 删除物品
- * DELETE /api/items/:id
- */
-router.delete('/:id', authMiddleware, itemController.deleteItem);
+router.post('/:id/favorite', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的物品ID'),
+]), itemController.favoriteItem);
 
-/**
- * 收藏物品
- * POST /api/items/:id/favorite
- */
-router.post('/:id/favorite', authMiddleware, itemController.favoriteItem);
-
-/**
- * 取消收藏
- * DELETE /api/items/:id/favorite
- */
-router.delete('/:id/favorite', authMiddleware, itemController.unfavoriteItem);
+router.delete('/:id/favorite', authMiddleware, validate([
+  v.uuid('id', 'params', '无效的物品ID'),
+]), itemController.unfavoriteItem);
 
 export default router;

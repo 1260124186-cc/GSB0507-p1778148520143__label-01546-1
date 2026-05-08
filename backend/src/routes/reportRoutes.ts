@@ -1,29 +1,19 @@
-/**
- * 举报路由模块
- * 定义举报相关的API路由
- */
-
 import { Router } from 'express';
 import * as notificationController from '../controllers/notificationController';
 import { authMiddleware } from '../middleware/auth';
+import { validate, v } from '../middleware/validate';
 
 const router = Router();
 
-// 所有接口都需要登录
 router.use(authMiddleware);
 
-/**
- * 创建举报
- * POST /api/reports
- * Body: { target_type, target_id, reason, description?, images? }
- */
-router.post('/', notificationController.createReport);
+router.post('/', validate([
+  v.enum('target_type', ['user', 'item', 'resource', 'message'], '无效的举报目标类型'),
+  v.required('target_id', 'body', '举报目标ID不能为空'),
+  v.required('reason', 'body', '举报原因不能为空'),
+  v.maxLength('reason', 255, '举报原因不能超过255个字符'),
+]), notificationController.createReport);
 
-/**
- * 获取我的举报列表
- * GET /api/reports/my
- * Query: { page?, page_size? }
- */
 router.get('/my', notificationController.getMyReports);
 
 export default router;
